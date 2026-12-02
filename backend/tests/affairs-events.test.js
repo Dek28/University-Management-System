@@ -114,6 +114,46 @@ describe('Student Affairs cases and confidentiality', () => {
     expect((await StudentIdCard.findById(card.body.data._id)).status).toBe('lost');
     expect((await f.api('get', '/affairs/report', s.officer.token)).body.data.activeClubs).toBeGreaterThanOrEqual(1);
   });
+
+  test('printable ID card PDF: staff and the card owner only', async () => {
+    const s = await affairsScene();
+    const other = await f.activeStudent(s.admin.token);
+    const mine = await f.portalToken(s.admin, s.student);
+    const theirs = await f.portalToken(s.admin, other);
+    expect((await f.api('get', '/portal/id-card.pdf', mine)).status).toBe(404); // nothing issued yet
+    const card = (await f.api('post', `/affairs/id-cards/${s.student._id}`, s.officer.token).send({})).body.data;
+    const bin = (r) => r.buffer(true).parse((res, cb) => { const d = []; res.on('data', (c) => d.push(c)); res.on('end', () => cb(null, Buffer.concat(d))); });
+    const staff = await bin(f.api('get', `/affairs/id-cards/${card._id}/pdf`, s.officer.token));
+    expect(staff.status).toBe(200);
+    expect(staff.headers['content-type']).toMatch(/application\/pdf/);
+    expect(staff.body.slice(0, 4).toString()).toBe('%PDF');
+    const own = await bin(f.api('get', '/portal/id-card.pdf', mine));
+    expect(own.status).toBe(200);
+    expect(own.body.slice(0, 4).toString()).toBe('%PDF');
+    const details = (await f.api('get', '/portal/id-card', mine)).body.data;
+    expect(details).toHaveLength(1);
+    expect(details[0]).toMatchObject({ cardNo: card.cardNo, status: 'active' });
+    expect(details[0].issuedBy).toBeUndefined(); // only card details, nothing about staff
+    expect((await f.api('get', '/portal/id-card', theirs)).body.data).toHaveLength(0);
+    expect((await f.api('get', '/portal/id-card.pdf', theirs)).status).toBe(404); // another student never gets this card
+    expect((await f.api('get', `/affairs/id-cards/${card._id}/pdf`, mine)).status).toBe(403); // students cannot use the staff route
+  });
+
+  test('public QR verification: signed link, minimal data, reflects replacement', async () => {
+    const s = await affairsScene();
+    const card = (await f.api('post', `/affairs/id-cards/${s.student._id}`, s.officer.token).send({})).body.data;
+    const url = new URL(require('../services/affairs.service').idCardVerifyUrl(card.cardNo));
+    const check = (no, sig) => f.api('get', `/verify/idcard/${no}${sig ? `?s=${sig}` : ''}`); // no token: public
+    const sig = url.searchParams.get('s');
+    const ok = await check(card.cardNo, sig);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data).toMatchObject({ valid: true, status: 'active', cardNo: card.cardNo });
+    expect(JSON.stringify(ok.body.data)).not.toMatch(new RegExp(s.student.studentId)); // no student number on a public page
+    expect((await check(card.cardNo)).body.data.valid).toBe(false); // unsigned
+    expect((await check(card.cardNo, 'deadbeefdeadbeef')).body.data.valid).toBe(false); // wrong signature
+    await f.api('post', `/affairs/id-cards/${s.student._id}`, s.officer.token).send({ reason: 'Card damaged' });
+    expect((await check(card.cardNo, sig)).body.data).toMatchObject({ valid: false, status: 'replaced' }); // the old card stops verifying
+  });
 });
 
 describe('Events', () => {

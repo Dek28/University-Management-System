@@ -14,3 +14,6 @@ build/
 .temp
 # Ignore documentation folder
 /documentation/
+
+# Demo-data tooling: database exports and generated demo credentials (real data, never commit)
+backend/backups/

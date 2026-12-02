@@ -34,8 +34,7 @@ function NewSuspension({ onClose, onSaved }) {
         <Field label="Expected return" type="date" min={f.startDate} value={f.expectedReturnDate} onChange={(e) => setF({ ...f, expectedReturnDate: e.target.value })} hint="At most 24 months after the start" />
         <Field label="Notes" className="sm:col-span-2" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
       </div>
-      <p className="mt-3 text-xs text-muted">Only Active students can suspend. The status changes only after the Dean recommends and the Registrar approves.</p>
-    </Modal>
+          </Modal>
   );
 }
 

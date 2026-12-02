@@ -89,7 +89,8 @@ router.post('/affairs/clubs/:id/members', authorize('affairs.case.manage'), vali
 router.delete('/affairs/clubs/:id/members/:sid', authorize('affairs.case.manage'), validate({ params: idParams.extend({ sid: objectId }) }), c.A.leave);
 router.post('/affairs/clubs/:id/leaders', authorize('affairs.case.manage'), validate(v.affairs.leader), c.A.leader);
 router.get('/affairs/id-cards', authorize('affairs.case.view'), validate({ query: z.object({ student: objectId.optional() }) }), c.A.cards);
-router.post('/affairs/id-cards/:id', authorize('affairs.case.manage'), validate(v.affairs.idcard), c.A.issue);
+router.get('/affairs/id-cards/:id/pdf', authorize('affairs.case.view'), validate(v.idOnly), c.A.cardPdf);
+router.post('/affairs/id-cards/:id',authorize('affairs.case.manage'), validate(v.affairs.idcard), c.A.issue);
 
 // ---------- Events & announcements ----------
 router.get('/events/open', linked, c.E.open); // events the signed-in student/staff member may join
@@ -115,6 +116,8 @@ router.post('/portal/resumptions', requireStudent, validate(v.resumption.apply),
 router.get('/portal/transfers', requireStudent, c.P.transfers);
 router.post('/portal/transfers', requireStudent, validate(v.transfer.portalApply), c.P.tApply);
 router.post('/portal/transfers/:id/documents', requireStudent, doc, validate(v.idOnly), c.T.doc);
+router.get('/portal/id-card', requireStudent, c.A.portalCards);
+router.get('/portal/id-card.pdf', requireStudent, c.A.portalCardPdf);
 router.get('/portal/affairs/cases', requireStudent, c.A.portalList);
 router.post('/portal/affairs/cases', requireStudent, validate(v.affairs.portalCase), c.A.portalCreate);
 router.get('/portal/affairs/cases/:id', requireStudent, validate(v.idOnly), c.A.portalGet);

@@ -42,8 +42,7 @@ function SlotModal({ slot, semester, offerings, rooms, onClose, onSaved }) {
         <Field label="Start" type="time" step="900" required {...register('start', { required: true })} />
         <Field label="End" type="time" step="900" required {...register('end', { required: true })} />
       </form>
-      <p className="mt-3 text-xs text-muted">The system refuses a session when the room, a lecturer or the class group is already booked at that time.</p>
-      <span className="hidden">{semester}</span>
+            <span className="hidden">{semester}</span>
     </Modal>
   );
 }

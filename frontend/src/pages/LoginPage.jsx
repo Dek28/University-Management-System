@@ -44,7 +44,6 @@ export default function LoginPage() {
         </div>
         <Button type="submit" loading={isSubmitting} className="w-full">Sign in</Button>
       </form>
-      <p className="mt-4 text-center text-xs text-muted">Forgot your password? Contact the system administrator.</p>
-    </AuthLayout>
+          </AuthLayout>
   );
 }

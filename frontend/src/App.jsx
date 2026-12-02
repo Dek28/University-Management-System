@@ -37,7 +37,8 @@ const EventsPage = lazy(() => import('./modules/events/EventsPage'));
 const ReportsPage = lazy(() => import('./modules/reports/ReportsPage'));
 const NotificationsPage = lazy(() => import('./modules/notifications/NotificationsPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
-const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage'));
+const VerifyIdCardPage = lazy(() => import('./pages/VerifyIdCardPage'));
+const VerifyCertificatePage =lazy(() => import('./pages/VerifyCertificatePage'));
 const PortalClearancePage = named(() => import('./modules/portal/PortalFinancePages'), 'PortalClearancePage');
 const PortalExamsPage = named(() => import('./modules/portal/PortalFinancePages'), 'PortalExamsPage');
 const PortalPaymentsPage = named(() => import('./modules/portal/PortalFinancePages'), 'PortalPaymentsPage');
@@ -59,6 +60,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/verify/certificate/:code" element={<VerifyCertificatePage />} />
+        <Route path="/verify/idcard/:no" element={<VerifyIdCardPage />} />
         <Route path="/verify/:no" element={<VerifyPage />} />
         <Route path="/change-password" element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
 

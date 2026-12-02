@@ -31,8 +31,7 @@ function PolicyCards({ can }) {
   const save = async () => { try { await clearanceService.updatePolicy(edit._id, { ...form, requiredPercent: Number(form.requiredPercent) }); toast.success('Clearance policy updated'); setEdit(null); q.reload(); } catch (e) { toast.error(toApiError(e).message); } };
   return (
     <Card title="Clearance policy" className="mb-4">
-      <p className="mb-3 text-sm text-muted">The share of invoiced fees (up to the examination period) a student must have paid to be cleared. Set per examination type; changes apply immediately and are audited.</p>
-      <div className="grid gap-3 sm:grid-cols-3">{(q.data?.data || []).map((p) => (
+            <div className="grid gap-3 sm:grid-cols-3">{(q.data?.data || []).map((p) => (
         <div key={p._id} className="rounded-lg border border-line p-3">
           <div className="flex items-start justify-between"><p className="font-semibold">{p.clearanceType?.name}</p>{can('clearance.policy.manage') && <Button variant="ghost" aria-label={`Edit policy ${p.clearanceType?.name}`} onClick={() => open(p)}><Pencil size={15} /></Button>}</div>
           <p className="text-2xl font-bold">{p.requiredPercent}%<span className="ml-1 text-sm font-normal text-muted">paid required</span></p>

@@ -42,8 +42,7 @@ export default function SettingsPage() {
         <Card title={TYPES.find(([id]) => id === type)[1]} className="!p-0">
           {canManage && <form onSubmit={add} className="flex items-end gap-2 border-b border-line p-4"><Field label="Add a value" className="flex-1" value={label} onChange={(e) => setLabel(e.target.value)} /><Button type="submit" disabled={!label.trim()}><Plus size={16} /> Add</Button></form>}
           <DataTable columns={columns} rows={list.data?.data} loading={list.loading} error={list.error} onRetry={list.reload} />
-          <p className="border-t border-line p-4 text-xs text-muted">Hidden values stay on existing student records but can no longer be chosen for new ones.</p>
-        </Card>
+                  </Card>
       </div>
     </>
   );

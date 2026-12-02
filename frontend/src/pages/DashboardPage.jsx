@@ -86,7 +86,6 @@ export default function DashboardPage() {
         </Card>}
       </div>
       {!st && !d.staff && !d.academic && <Card className="mt-4"><p className="text-muted">Statistics for your role appear here as the modules you use go live.</p></Card>}
-      <p className="mt-4 text-xs text-muted">Numbers shown are calculated live from the database and limited to your role.</p>
-    </>
+          </>
   );
 }

@@ -6,11 +6,13 @@ const graduation = require('../services/graduation.service');
 const affairs = require('../services/affairs.service');
 const events = require('../services/event.service');
 const certificates = require('../services/certificate-documents.service');
+const docs = require('../services/documents.service');
 const AppError = require('../utilities/AppError');
 const { asyncHandler } = require('../utilities/helpers');
 const { hasPermission } = require('../services/permission.service');
 
 const ok = (res, data, meta, status = 200) => res.status(status).json({ success: true, data, ...(meta && { meta }) });
+const sendPdf = (res, { buffer, name }) => { res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${name}"`); res.setHeader('Cache-Control', 'private, no-store'); return res.send(buffer); };
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 const uploadSingle = (req, res, next) => upload.single('file')(req, res, (err) => (err?.code === 'LIMIT_FILE_SIZE' ? next(new AppError(413, 'FILE_TOO_LARGE', 'File exceeds 5 MB')) : next(err)));
 const can = (req, key) => hasPermission(req.permissions, key);
@@ -56,7 +58,16 @@ const A = {
   clubs: one(() => affairs.listClubs()), clubCreate: one((req) => affairs.createClub(req, req.body), 201), clubUpdate: one((req) => affairs.updateClub(req, req.params.id, req.body)),
   members: one((req) => affairs.clubMembers(req.params.id)), join: one((req) => affairs.joinClub(req, req.params.id, req.body.student), 201),
   leave: asyncHandler(async (req, res) => { await affairs.leaveClub(req, req.params.id, req.params.sid); res.status(204).end(); }), leader: one((req) => affairs.setLeader(req, req.params.id, req.body)),
-  cards: one((req) => affairs.listIdCards(req.query.student)), issue: one((req) => affairs.issueIdCard(req, req.params.id, req.body), 201), report: one((req) => affairs.report(req)),
+  cards: one((req) => affairs.listIdCards(req.query.student)),
+  cardPdf: asyncHandler(async (req, res) => { const card = await affairs.getIdCard(req, req.params.id); return sendPdf(res, await docs.idCard(card, affairs.idCardVerifyUrl(card.cardNo))); }),
+  verifyCard: one((req) => affairs.verifyIdCardPublic(req.params.no, req.query.s)),
+  portalCards: one(async (req) => (await affairs.listIdCards(req.user.studentId)).map((c) => ({ _id: c._id, cardNo: c.cardNo, status: c.status, issuedAt: c.issuedAt, expiresAt: c.expiresAt }))),
+  portalCardPdf: asyncHandler(async (req, res) => { // the student's own active card, identity from the token only
+    const card = (await affairs.listIdCards(req.user.studentId)).find((x) => x.status === 'active');
+    if (!card) throw AppError.notFound('You do not have an active ID card yet. Please contact Student Affairs.');
+    const own = await affairs.getIdCard(req, card._id, { portal: true });
+    return sendPdf(res, await docs.idCard(own, affairs.idCardVerifyUrl(own.cardNo)));
+  }), issue: one((req) => affairs.issueIdCard(req, req.params.id, req.body), 201), report: one((req) => affairs.report(req)),
   portalList: one((req) => affairs.myCases(req)), portalCreate: one((req) => affairs.createCase(req, req.body, { portal: true }), 201), portalGet: one((req) => affairs.getCase(req, req.params.id, { portal: true })),
 };
 const E = {

@@ -197,8 +197,7 @@ export default function StudentForm({ student, onSubmit, onCancel, canSetStatus 
                 ['Program', program?.name || '—'], ['Class year', v.classYear], ['Mode / language', `${v.modeOfStudy} · ${v.languageOfInstruction}`], ['Enrollment date', v.enrollmentDate]]
                 .map(([k, val]) => <div key={k} className="flex justify-between gap-3 border-b border-line py-1"><dt className="text-muted">{k}</dt><dd className="font-medium">{val}</dd></div>)}
             </dl>
-            {editing && <p className="text-sm text-muted sm:col-span-2">The photo and documents are managed from the student profile. Status changes go through the admission workflow.</p>}
-          </>}
+                      </>}
         </div>
 
         {duplicates && (

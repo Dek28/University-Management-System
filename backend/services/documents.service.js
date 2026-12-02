@@ -40,9 +40,7 @@ async function clearanceCard(id) {
     doc.rect(8, 8, W - 16, H - 16).lineWidth(2).stroke(NAVY);
     doc.rect(8, 8, W - 16, 78).fill('#eef3fb');
     try { doc.image(LOGO, 24, 16, { fit: [62, 62] }); } catch { /* logo is optional */ }
-    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(24).text('SOS UNIVERSITY', 100, 24);
-    doc.font('Helvetica').fontSize(10).fillColor(GREY).text('Knowledge  |  Excellence  |  Service', 100, 54);
-    doc.rect(8, 92, W - 16, 38).fill(NAVY);
+    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(24).text('SOS UNIVERSITY', 100, 24);    doc.rect(8, 92, W - 16, 38).fill(NAVY);
     doc.fillColor('#fff').font('Helvetica-Bold').fontSize(15).text('EXAMINATION CLEARANCE CARD', 8, 98, { width: W - 16, align: 'center' });
     doc.font('Helvetica').fontSize(10).text(`(${(c.exam.assessmentType?.name || 'Examination').toUpperCase()})`, 8, 116, { width: W - 16, align: 'center' });
 
@@ -56,15 +54,46 @@ async function clearanceCard(id) {
 
     doc.roundedRect(145, 322, 130, 24, 12).fillAndStroke(valid ? '#ecfdf3' : '#fef2f2', valid ? '#16a34a' : '#dc2626');
     doc.fillColor(valid ? '#16a34a' : '#dc2626').font('Helvetica-Bold').fontSize(11).text(valid ? 'CLEARED' : 'REVOKED', 145, 329, { width: 130, align: 'center' });
-    if (c.status === 'ClearedByException') doc.fillColor(GREY).font('Helvetica').fontSize(8).text('Special financial approval', 285, 330);
 
     doc.image(qr, W - 150, 270, { fit: [105, 105] });
     doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(9).text(`Ref. No: ${c.verificationNo}`, 30, 366);
     doc.font('Helvetica').fillColor(GREY).fontSize(8).text(`Issued: ${date(c.issueDate)}   ·   Approved by: ${c.issuedBy?.fullName || '—'}`, 30, 380);
-    doc.text('Scan the QR code or enter the reference number to verify. The Examination Officer confirms admission at the exam hall.', 30, 392, { width: W - 200 });
     if (!valid) { doc.save().rotate(-20, { origin: [W / 2, H / 2] }).fillColor('#dc2626').opacity(0.18).font('Helvetica-Bold').fontSize(90).text('REVOKED', 90, H / 2 - 50).restore(); }
   }, { size: [595, 420], margin: 0 });
   return { buffer, name: `${c.verificationNo}.pdf` };
+}
+
+/** Printable Student ID card (CR80, 85.6 x 54 mm): page 1 = front (photo, name, ID, programme), page 2 = back (card no., validity, QR). */
+async function idCard(card, qrUrl) {
+  const s = card.student;
+  const photo = await photoBuffer(s);
+  const qr = await QRCode.toBuffer(qrUrl, { margin: 1, width: 160 });
+  const active = card.status === 'active' && (!card.expiresAt || new Date(card.expiresAt) > new Date());
+  const buffer = await toBuffer((doc) => {
+    const W = 243; const H = 153;
+    // ---- front ----
+    doc.rect(0, 0, W, H).fill('#ffffff');
+    doc.rect(0, 0, W, 38).fill(NAVY);
+    try { doc.image(LOGO, 8, 4, { fit: [30, 30] }); } catch { /* logo is optional */ }
+    doc.fillColor('#fff').font('Helvetica-Bold').fontSize(12).text('SOS UNIVERSITY', 44, 9, { width: W - 50 });
+    doc.font('Helvetica').fontSize(6.5).text('STUDENT IDENTITY CARD', 44, 24, { width: W - 50 });
+    if (photo) { try { doc.image(photo, 10, 46, { fit: [62, 78], align: 'center' }); } catch { doc.rect(10, 46, 62, 78).lineWidth(0.5).stroke(GREY); } } else doc.rect(10, 46, 62, 78).lineWidth(0.5).stroke(GREY);
+    const f = (label, value, y, w = 150) => { doc.fillColor(GREY).font('Helvetica').fontSize(5.5).text(label.toUpperCase(), 82, y, { width: w }); doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(8).text(value || '—', 82, y + 6.5, { width: w, height: 10, ellipsis: true }); };
+    f('Name', s.fullName, 46); f('Student ID', s.studentId, 68); f('Program', s.program?.name, 90); f('Faculty', s.faculty?.name, 112);
+    doc.rect(0, H - 6, W, 6).fill(BLUE);
+    // ---- back ----
+    doc.addPage({ size: [W, H], margin: 0 });
+    doc.rect(0, 0, W, 14).fill(NAVY);
+    doc.fillColor('#fff').font('Helvetica-Bold').fontSize(7).text('SOS UNIVERSITY', 0, 4, { width: W, align: 'center' });
+    doc.image(qr, 10, 24, { fit: [70, 70] });
+    const b = (label, value, y) => { doc.fillColor(GREY).font('Helvetica').fontSize(5.5).text(label.toUpperCase(), 92, y, { width: 140 }); doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(8).text(value || '—', 92, y + 6.5, { width: 140 }); };
+    b('Card no.', card.cardNo, 24); b('Issued', date(card.issuedAt), 46); b('Valid until', date(card.expiresAt), 68);
+    doc.roundedRect(92, 92, 70, 14, 7).fillAndStroke(active ? '#ecfdf3' : '#fef2f2', active ? '#16a34a' : '#dc2626');
+    doc.fillColor(active ? '#16a34a' : '#dc2626').font('Helvetica-Bold').fontSize(7).text(active ? 'ACTIVE' : String(card.status).toUpperCase(), 92, 96, { width: 70, align: 'center' });
+    doc.fillColor(GREY).font('Helvetica').fontSize(5.5).text('Scan the QR code to verify this card.', 10, 116, { width: W - 20, align: 'center' });
+    doc.rect(0, H - 6, W, 6).fill(BLUE);
+  }, { size: [243, 153], margin: 0 });
+  return { buffer, name: `${card.cardNo}.pdf` };
 }
 
 async function receipt(paymentId) {
@@ -120,4 +149,4 @@ async function transcript(req, studentId, { purpose } = {}) {
   return { buffer, name: `${student.studentId}-transcript.pdf`, issueNo: issue.issueNo };
 }
 
-module.exports = { clearanceCard, receipt, transcript };
+module.exports = { clearanceCard, idCard, receipt, transcript };

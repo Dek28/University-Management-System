@@ -139,8 +139,7 @@ function ComponentsEditor({ offering, onSaved }) {
   };
   return (
     <Card title="Define the assessment structure">
-      <p className="mb-3 text-sm text-muted">Each component has a maximum mark and a weight; weights must total 100. This cannot be changed once marks are entered.</p>
-      <div className="space-y-2">{rows.map((r, i) => (
+            <div className="space-y-2">{rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[1fr_6rem_6rem_2rem] items-end gap-2">
           <Field label={i === 0 ? 'Component' : undefined} aria-label="Component name" value={r.name} onChange={(e) => set(i, 'name', e.target.value)} />
           <Field label={i === 0 ? 'Max mark' : undefined} aria-label="Maximum mark" type="number" min="1" value={r.maxMark} onChange={(e) => set(i, 'maxMark', e.target.value)} />
@@ -168,8 +167,7 @@ function AmendModal({ row, components, onClose, onSaved }) {
   };
   return (
     <Modal open onClose={onClose} title={`Amend result — ${row.student.fullName}`} size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={reason.trim().length < 10} onClick={save}>Apply amendment</Button></>}>
-      <p className="mb-3 text-sm text-muted">The previous marks stay in the modification history. GPA and CGPA are recalculated.</p>
-      <div className="space-y-3">{components.map((c) => <Field key={c._id} label={`${c.name} (max ${c.maxMark})`} type="number" min="0" max={c.maxMark} value={vals[c._id]} onChange={(e) => setVals({ ...vals, [c._id]: e.target.value })} />)}
+            <div className="space-y-3">{components.map((c) => <Field key={c._id} label={`${c.name} (max ${c.maxMark})`} type="number" min="0" max={c.maxMark} value={vals[c._id]} onChange={(e) => setVals({ ...vals, [c._id]: e.target.value })} />)}
         <Field label="Reason (required, at least 10 characters)" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
     </Modal>
   );
@@ -268,8 +266,7 @@ function GradingTab() {
             <Field label={i === 0 ? 'Grade points' : undefined} aria-label="Grade points" type="number" step="0.1" value={b.points} onChange={(e) => setBand(i, 'points', e.target.value)} />
             <Button variant="ghost" aria-label="Remove band" disabled={bands.length < 3} onClick={() => setBands((x) => x.filter((_, j) => j !== i))}><Trash2 size={15} /></Button></div>))}
           <Button variant="secondary" onClick={() => setBands((b) => [...b, { min: 0, max: 0, letter: '', points: 0 }])}><Plus size={15} /> Add band</Button></div>
-        <p className="mt-3 text-xs text-muted">A band applies from its "from" mark up to the next band. One band must start at 0 and the top band must reach 100.</p>
-      </Modal>
+              </Modal>
     </div>
   );
 }
@@ -300,8 +297,7 @@ function AdmissionCheck() {
   const checks = result?.checks;
   return (
     <Card title="Verify a student before the examination">
-      <p className="mb-3 text-sm text-muted">Enter the clearance reference printed on the card (EXC-…) or scan its QR code, or type the Student ID. The server checks status, registration, attendance and clearance — the card alone is never trusted.</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Clearance reference or Student ID" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="EXC-2026-000123" />
         <Field as="select" label={looksLikeRef ? 'Examination (optional)' : 'Examination'} value={exam} onChange={(e) => { setExam(e.target.value); setCourse(''); }}><option value="">Select…</option>{(exams.data?.data || []).map((x) => <option key={x._id} value={x._id}>{x.name}</option>)}</Field>
         <Field as="select" label="Course (checks attendance)" value={course} onChange={(e) => setCourse(e.target.value)}><option value="">Any course</option>{(examCourses.data?.data.courses || []).map((c) => <option key={c._id} value={c._id}>{c.offering.course.code} — {c.offering.course.title}</option>)}</Field>

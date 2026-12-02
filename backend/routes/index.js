@@ -30,6 +30,8 @@ router.post('/auth/change-password', authenticate, validate(authV.changePassword
 // ---- Public: clearance card verification (rate-limited; returns minimal data) ----
 router.get('/verify/clearance/:no', publicLimiter, validate(efv.clearance.verify), efc.C.verifyPublic);
 
+router.get('/verify/idcard/:no', publicLimiter, validate({ params: z.object({ no: z.string().trim().min(6).max(30) }), query: z.object({ s: z.string().max(40).optional() }) }), require('../controllers/phase6.controller').A.verifyCard);
+
 router.get('/verify/certificate/:code', publicLimiter, validate({ params: z.object({ code: z.string().trim().min(8).max(40) }) }), require('../controllers/phase6.controller').G.verify);
 
 // Everything below requires an authenticated user who has completed the first-login password change.

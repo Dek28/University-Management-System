@@ -36,8 +36,7 @@ function NewDropout({ onClose, onSaved }) {
         <Field as="select" label="Last academic year" value={f.lastAcademicYear} onChange={(e) => setF({ ...f, lastAcademicYear: e.target.value })}><option value="">Not recorded</option>{years.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}</Field>
         <Field label="Notes" className="sm:col-span-2" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
       </div>
-      <p className="mt-3 text-xs text-muted">The student stays in their current status until the case is approved. Academic, financial and document records are never deleted; any balance is recorded and stays collectible.</p>
-    </Modal>
+          </Modal>
   );
 }
 

@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download, FileText, KeyRound, Pencil, Printer, Trash2, Upload } from 'lucide-react';
 import StudentForm from './StudentForm';
 import AuthImage, { openBlob } from '../../components/AuthImage';
+import IdCardSummary from '../../components/IdCardSummary';
+import { affairsService } from '../../services/phase6Service';
 import Tabs, { useTab } from '../../components/Tabs';
 import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, Modal, PageHeader, PermissionGate, Spinner, StatusBadge } from '../../components/ui';
 import { useApiQuery } from '../../hooks/useApi';
@@ -35,8 +37,7 @@ function AccountModal({ open, onClose, onSubmit }) {
   return (
     <Modal open={open} onClose={onClose} title="Create student portal account" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!valid} onClick={async () => { setBusy(true); try { await onSubmit(pw); setPw(''); } finally { setBusy(false); } }}>Create account</Button></>}>
-      <p className="mb-3 text-sm text-muted">The username will be the Student ID. The student must change this temporary password at first sign-in.</p>
-      <Field label="Temporary password" type="password" autoComplete="new-password" hint="Min. 10 characters, upper & lower case and a digit" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <Field label="Temporary password" type="password" autoComplete="new-password" hint="Min. 10 characters, upper & lower case and a digit" value={pw} onChange={(e) => setPw(e.target.value)} />
     </Modal>
   );
 }
@@ -103,7 +104,7 @@ function ExaminationTab({ student }) {
   const d = q.data.data;
   return (
     <div className="space-y-4">
-      <Card title="Examination Records"><div className="flex flex-wrap gap-2"><Badge tone="green">CGPA {d.cgpa ?? '—'}</Badge><Badge tone="blue">Credits earned {d.creditsEarned}</Badge></div><p className="mt-2 text-xs text-muted">Staff see all result stages; students see published results only.</p></Card>
+      <Card title="Examination Records"><div className="flex flex-wrap gap-2"><Badge tone="green">CGPA {d.cgpa ?? '—'}</Badge><Badge tone="blue">Credits earned {d.creditsEarned}</Badge></div></Card>
       <Card title="Results" className="!p-0"><DataTable rows={d.results} rowKey={(r) => r._id} empty={<EmptyState title="No results yet" />} columns={[{ key: 'c', header: 'Course', render: (r) => `${r.course.code} — ${r.course.title}` }, { key: 's', header: 'Semester', render: (r) => r.semester?.name }, { key: 't', header: 'Total', render: (r) => r.total ?? '—' }, { key: 'l', header: 'Grade', render: (r) => r.letter || '—' }, { key: 'st', header: 'Stage', render: (r) => <Badge tone={r.status === 'published' ? 'green' : 'amber'}>{r.status}</Badge> }]} /></Card>
     </div>
   );
@@ -125,6 +126,7 @@ export default function StudentProfilePage() {
   const res = useApiQuery(() => studentService.get(id), [id]);
   const summary = useApiQuery(() => studentService.summary(id), [id]);
   const history = useApiQuery(() => studentService.history(id), [id]);
+  const idCards = useApiQuery(() => (can('affairs.case.view') ? affairsService.idCards(id) : Promise.resolve({ data: [] })), [id]);
   if (res.loading && !res.data) return <Spinner />;
   if (res.error) return <ErrorState error={res.error} onRetry={res.reload} />;
   const s = res.data.data;
@@ -141,6 +143,7 @@ export default function StudentProfilePage() {
     try { await studentService.uploadPhoto(id, file); toast.success('Photo updated'); res.reload(); } catch (err) { toast.error(toApiError(err).message); } finally { setBusyPhoto(false); photoInput.current.value = ''; }
   };
   const print = async () => { try { openBlob(await studentService.blob(`/students/${id}/print`), `${s.studentId}.pdf`); } catch (e) { toast.error(toApiError(e).message); } };
+  const printCard = async (c) => { try { openBlob((await api.get(`/affairs/id-cards/${c._id}/pdf`, { responseType: 'blob' })).data, `${c.cardNo}.pdf`); } catch (e) { toast.error(toApiError(e).message); } };
   const save = async (payload) => { await studentService.update(id, payload); toast.success('Student updated'); setEditing(false); reload(); };
 
   if (editing) return (<><PageHeader title={`Edit ${s.fullName}`} subtitle={s.studentId} /><StudentForm student={s} onSubmit={save} onCancel={() => setEditing(false)} /></>);
@@ -178,10 +181,11 @@ export default function StudentProfilePage() {
 
         <div className="min-w-0">
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="Student sections" />
-          {tab === 'personal' && <Card title="Personal Information"><dl>
+          {tab === 'personal' && <div className="space-y-4"><Card title="Personal Information"><dl>
             <Row label="Full name">{s.fullName}</Row><Row label="Mother's name">{s.motherName}</Row><Row label="Sex">{s.sex}</Row>
             <Row label="Date of birth">{fmt(s.dateOfBirth)}</Row><Row label="Nationality">{s.nationality}</Row><Row label="District address">{s.address?.district}</Row><Row label="Street address">{s.address?.street}</Row>
-          </dl></Card>}
+          </dl></Card>
+            {can('affairs.case.view') && <IdCardSummary cards={idCards.data?.data} loading={idCards.loading} onPdf={printCard} />}</div>}
           {tab === 'contact' && <Card title="Contact Details"><dl>
             <Row label="Student phone">{s.phone}</Row><Row label="Student email">{s.email}</Row>
             {(s.guardians || []).map((g, i) => <Row key={i} label={`Guardian ${i + 1}`}>{[g.name, g.relationship && `(${g.relationship})`, (g.phones || []).join(' / ')].filter(Boolean).join(' ')}</Row>)}

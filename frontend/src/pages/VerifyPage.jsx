@@ -25,7 +25,6 @@ export default function VerifyPage() {
           {r.message && <p className="mt-2 text-sm">{r.message}</p>}
         </div>
       )}
-      <p className="mt-4 text-xs text-muted">This check confirms the card is genuine and current. Admission to the examination is decided by the Examination Officer.</p>
-    </AuthLayout>
+          </AuthLayout>
   );
 }

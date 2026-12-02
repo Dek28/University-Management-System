@@ -12,7 +12,12 @@
     "db:start": "node scripts/dev-db.js",
     "seed": "node seeds/seed.js",
     "test": "jest --runInBand --forceExit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "demo:seed": "node seeds/seed-demo.js",
+    "demo:cleanup": "node seeds/cleanup-demo.js",
+    "demo:status": "node seeds/status-demo.js",
+    "demo:backup": "node seeds/backup-demo.js",
+    "demo:test": "jest --runInBand --forceExit tests/demo.test.js"
   },
   "keywords": [],
   "author": "",

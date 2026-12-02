@@ -48,6 +48,8 @@ export const affairsService = {
   clubs: () => api.get('/affairs/clubs').then(unwrap), createClub: (body) => api.post('/affairs/clubs', body).then(unwrap), updateClub: (id, body) => api.patch(`/affairs/clubs/${id}`, body).then(unwrap),
   members: (id) => api.get(`/affairs/clubs/${id}/members`).then(unwrap), join: (id, student) => api.post(`/affairs/clubs/${id}/members`, { student }).then(unwrap),
   leave: (id, student) => api.delete(`/affairs/clubs/${id}/members/${student}`), setLeader: (id, body) => api.post(`/affairs/clubs/${id}/leaders`, body).then(unwrap),
+  myIdCards: () => api.get('/portal/id-card').then(unwrap),
+  verifyIdCard: (no, sig) => api.get(`/verify/idcard/${encodeURIComponent(no)}`, { params: clean({ s: sig }) }).then(unwrap),
   idCards: (student) => api.get('/affairs/id-cards', { params: clean({ student }) }).then(unwrap), issueIdCard: (student, reason) => api.post(`/affairs/id-cards/${student}`, { reason: reason || undefined }).then(unwrap),
 };
 

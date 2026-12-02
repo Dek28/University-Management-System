@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Lock, Plus } from 'lucide-react';
+import { FileDown, Lock, Plus } from 'lucide-react';
+import { openBlob } from '../../components/AuthImage';
 import Tabs, { useTab } from '../../components/Tabs';
 import StudentPicker from '../../components/StudentPicker';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, Modal, PageHeader, SearchInput, Spinner, StatCard } from '../../components/ui';
@@ -7,7 +8,7 @@ import { useApiQuery, useDebounced } from '../../hooks/useApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { affairsService } from '../../services/phase6Service';
-import { toApiError } from '../../services/api';
+import api, { toApiError } from '../../services/api';
 
 const TYPES = ['complaint', 'suggestion', 'feedback', 'welfare', 'counseling', 'disciplinary', 'conduct'];
 const STATUS_TONE = { open: 'amber', in_progress: 'blue', resolved: 'green', closed: 'grey' };
@@ -50,7 +51,7 @@ function CounselingSection({ id }) {
       {q.loading && !q.data ? <Spinner /> : q.error ? <p className="text-sm text-muted">{q.error.status === 403 ? 'You are not authorised to read these notes.' : q.error.message}</p> : (
         <ul className="mb-3 space-y-2 text-sm">{q.data.data.map((n) => <li key={n._id} className="rounded bg-surface p-2"><span className="text-xs text-muted">{n.author} · {when(n.createdAt)}</span><p>{n.text}</p></li>)}{!q.data.data.length && <li className="text-muted">No notes yet.</li>}</ul>)}
       <div className="flex gap-2"><Field label="New note" className="flex-1" value={text} onChange={(e) => setText(e.target.value)} /><Button className="self-end" disabled={text.trim().length < 2} onClick={add}>Save</Button></div>
-      <p className="mt-1 text-xs text-muted">Notes are encrypted at rest and every read is recorded in the audit log.</p></section>
+      </section>
   );
 }
 
@@ -151,11 +152,12 @@ function IdCards({ can }) {
   const list = useApiQuery(() => affairsService.idCards(), []);
   const [student, setStudent] = useState(null); const [reason, setReason] = useState('');
   const issue = async () => { try { const r = await affairsService.issueIdCard(student._id, reason.trim()); toast.success(`Card ${r.data.cardNo} issued`); setStudent(null); setReason(''); list.reload(); } catch (e) { toast.error(toApiError(e).message); } };
+  const pdf = async (c) => { try { openBlob((await api.get(`/affairs/id-cards/${c._id}/pdf`, { responseType: 'blob' })).data, `${c.cardNo}.pdf`); } catch (e) { toast.error(toApiError(e).message); } };
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
       {can('affairs.case.manage') && <Card title="Issue or replace an ID card" className="h-fit"><div className="space-y-3"><StudentPicker value={student} onChange={setStudent} /><Field label="Reason (needed to replace an existing card)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Card lost" /><Button disabled={!student} onClick={issue}>Issue card</Button></div></Card>}
       <Card title="Issued cards" className="!p-0"><DataTable rows={list.data?.data} loading={list.loading} error={list.error} rowKey={(c) => c._id} empty={<EmptyState title="No ID cards issued yet" />}
-        columns={[{ key: 'n', header: 'Card no.', render: (c) => c.cardNo }, { key: 's', header: 'Student', render: (c) => `${c.student?.fullName} (${c.student?.studentId})` }, { key: 'i', header: 'Issued', render: (c) => new Date(c.issuedAt).toLocaleDateString() }, { key: 'st', header: 'Status', render: (c) => <Badge tone={c.status === 'active' ? 'green' : 'grey'}>{c.status}</Badge> }]} /></Card>
+        columns={[{ key: 'n', header: 'Card no.', render: (c) => c.cardNo }, { key: 's', header: 'Student', render: (c) => `${c.student?.fullName} (${c.student?.studentId})` }, { key: 'i', header: 'Issued', render: (c) => new Date(c.issuedAt).toLocaleDateString() }, { key: 'st', header: 'Status', render: (c) => <Badge tone={c.status === 'active' ? 'green' : 'grey'}>{c.status}</Badge> }, { key: 'pdf', header: '', render: (c) => <Button variant="secondary" onClick={() => pdf(c)}><FileDown size={16} /> Print card (PDF)</Button> }]} /></Card>
     </div>
   );
 }
@@ -169,7 +171,7 @@ function Report() {
     <div className="space-y-4"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Open cases" value={r.openCases} tone="amber" /><StatCard label="Active clubs" value={r.activeClubs} tone="blue" /><StatCard label="Active ID cards" value={r.activeIdCards} tone="green" />{r.disciplinaryRecords !== null && <StatCard label="Disciplinary records" value={r.disciplinaryRecords} tone="red" />}</div>
       <div className="grid gap-4 md:grid-cols-2"><Card title="Cases by type"><ul className="space-y-1 text-sm">{r.byType.map((t) => <li key={t.type} className="flex justify-between"><span>{t.type}</span><strong>{t.count}</strong></li>)}{!r.byType.length && <li className="text-muted">No cases.</li>}</ul></Card>
         <Card title="Cases by status"><ul className="space-y-1 text-sm">{r.byStatus.map((t) => <li key={t.status} className="flex justify-between"><span>{t.status.replace('_', ' ')}</span><strong>{t.count}</strong></li>)}{!r.byStatus.length && <li className="text-muted">No cases.</li>}</ul></Card></div>
-      <p className="text-xs text-muted">Confidential cases are counted only for staff authorised to see them.</p></div>
+      </div>
   );
 }
 

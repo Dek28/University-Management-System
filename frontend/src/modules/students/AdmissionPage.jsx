@@ -29,8 +29,7 @@ function ImportTool() {
   ];
   return (
     <Card title="Import students from the admissions Excel form">
-      <p className="mb-3 text-sm text-muted">Upload the 32-column admissions workbook (e.g. the “Class 2026” sheet). A dry run checks every row first and writes nothing. Rows with errors are skipped; duplicates are never overwritten.</p>
-      <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
         <input ref={input} type="file" accept=".xlsx" aria-label="Admissions workbook" onChange={(e) => { setFile(e.target.files[0] || null); setDry(null); setDone(null); }} className="text-sm" />
         <Button variant="secondary" disabled={!file} loading={busy && !dry} onClick={() => run(studentService.importDryRun, setDry)}><FileSpreadsheet size={16} /> Check file (dry run)</Button>
         {dry && dry.summary.ready > 0 && !done && (

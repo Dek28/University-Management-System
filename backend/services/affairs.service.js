@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+const env = require('../config/env');
 const Student = require('../models/Student');
 const User = require('../models/User');
 const Counter = require('../models/Counter');
@@ -191,6 +193,32 @@ async function issueIdCard(req, studentId, { reason }) {
   });
   return card;
 }
+/** An ID card with the student populated for printing. Staff are limited to their data scope; a student only sees their own card. */
+async function getIdCard(req, id, { portal } = {}) {
+  const card = await StudentIdCard.findById(id).populate({ path: 'student', populate: [{ path: 'program', select: 'name' }, { path: 'faculty', select: 'name' }] });
+  if (!card) throw AppError.notFound('ID card not found');
+  if (portal) { if (String(card.student._id) !== String(req.user.studentId)) throw AppError.notFound('ID card not found'); return card; }
+  if (!(await Student.exists(scoped({ _id: card.student._id }, await studentScope(req.user))))) throw AppError.notFound('ID card not found');
+  return card;
+}
+// The QR on the card opens a public page. The link is signed so card numbers cannot be enumerated.
+const PUBLIC_URL = process.env.PUBLIC_APP_URL || 'http://localhost:5173';
+const cardSignature = (no) => crypto.createHmac('sha256', `${env.JWT_ACCESS_SECRET}:idcard`).update(no).digest('hex').slice(0, 16);
+const idCardVerifyUrl = (no) => `${PUBLIC_URL}/verify/idcard/${no}?s=${cardSignature(no)}`;
+
+/** Public check: valid / replaced / lost / expired, with the minimum personal data (name, program, faculty: no student number, phone or photo). */
+async function verifyIdCardPublic(no, sig) {
+  const bad = { valid: false, status: 'unknown', message: 'No student ID card matches this link.' };
+  const cardNo = String(no).toUpperCase();
+  const given = Buffer.from(String(sig || '')); const expected = Buffer.from(cardSignature(cardNo));
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return bad;
+  const card = await StudentIdCard.findOne({ cardNo }).populate({ path: 'student', select: 'fullName status', populate: [{ path: 'program', select: 'name' }, { path: 'faculty', select: 'name' }] });
+  if (!card) return bad;
+  const expired = card.expiresAt && new Date(card.expiresAt) <= new Date();
+  const status = card.status === 'active' && expired ? 'expired' : card.status;
+  const studying = ['Admitted', 'Active'].includes(card.student.status);
+  return { valid: status === 'active' && studying, status: status === 'active' && !studying ? 'inactive' : status, cardNo: card.cardNo, studentName: card.student.fullName, program: card.student.program?.name, faculty: card.student.faculty?.name, issuedAt: card.issuedAt, expiresAt: card.expiresAt };
+}
 const listIdCards = (studentId) => StudentIdCard.find(studentId ? { student: studentId } : {}).populate('student', 'studentId fullName').sort({ createdAt: -1 }).limit(200);
 
 // ---------- Reports ----------
@@ -209,4 +237,4 @@ async function myCases(req) {
   return cases.map((c) => { const o = c.toObject(); o.timeline = o.timeline.filter((t) => !t.internal); delete o.assignedTo; return o; });
 }
 
-module.exports = { createCase, listCases, getCase, updateCase, addNote, addAttachment, addCounselingNote, readCounselingNotes, addDisciplinary, listDisciplinary, createClub, listClubs, updateClub, joinClub, clubMembers, leaveClub, setLeader, issueIdCard, listIdCards, report, myCases };
+module.exports = { createCase, listCases, getCase, updateCase, addNote, addAttachment, addCounselingNote, readCounselingNotes, addDisciplinary, listDisciplinary, createClub, listClubs, updateClub, joinClub, clubMembers, leaveClub, setLeader, issueIdCard, getIdCard, idCardVerifyUrl, verifyIdCardPublic, listIdCards, report, myCases };

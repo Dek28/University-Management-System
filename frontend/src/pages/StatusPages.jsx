@@ -39,8 +39,7 @@ export function ModulePlaceholder() {
         <div className="flex flex-col items-center gap-2 py-10 text-center">
           <Hammer className="text-muted" size={32} aria-hidden />
           <p className="font-medium">This module is scheduled for Phase {item?.phase ?? '—'} of development.</p>
-          <p className="max-w-md text-sm text-muted">It will appear here once it is built, tested and approved. See the development roadmap for details.</p>
-        </div>
+                  </div>
       </Card>
     </>
   );

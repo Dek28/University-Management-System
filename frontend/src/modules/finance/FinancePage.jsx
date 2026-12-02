@@ -113,8 +113,7 @@ function NewInvoiceModal({ onClose, onSaved }) {
           : <div className="grid gap-3 sm:grid-cols-3"><Field as="select" label="Fee category" value={line.category} onChange={(e) => setLine({ ...line, category: e.target.value })}><option value="">Select…</option>{(cats.data?.data || []).filter((c) => c.active).map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</Field>
             <Field label="Amount (USD)" inputMode="decimal" value={line.amount} onChange={(e) => setLine({ ...line, amount: e.target.value })} error={line.amount && cents === null ? 'Enter an amount like 150.00' : undefined} />
             <Field label="Description" value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></div>}
-        <p className="text-xs text-muted">Active scholarships of the student are applied automatically.</p>
-      </div>
+              </div>
     </Modal>
   );
 }
@@ -146,8 +145,7 @@ function Invoices({ can }) {
       {creating && <NewInvoiceModal onClose={() => setCreating(false)} onSaved={() => { setCreating(false); list.reload(); }} />}
       <Modal open={gen} onClose={() => setGen(false)} title="Generate invoices for a class" size="sm" footer={<><Button variant="secondary" onClick={() => setGen(false)}>Close</Button><Button disabled={!genStructure || !!genResult} onClick={generate}>Generate</Button></>}>
         <Field as="select" label="Fee structure" value={genStructure} onChange={(e) => setGenStructure(e.target.value)}><option value="">Select…</option>{(structures.data?.data || []).map((s) => <option key={s._id} value={s._id}>{s.program?.name} · {s.classYear} · {s.semester?.name || s.academicYear?.label}</option>)}</Field>
-        <p className="mt-2 text-xs text-muted">Invoices every Admitted/Active student of that program, class year and academic year who does not already have one.</p>
-        {genResult && <p className="mt-3 rounded-lg bg-success-50 p-3 text-sm text-success-600">Created {genResult.created}, skipped {genResult.skipped} already invoiced{genResult.errors?.length ? `, ${genResult.errors.length} failed` : ''} (of {genResult.eligible} eligible students).</p>}
+                {genResult && <p className="mt-3 rounded-lg bg-success-50 p-3 text-sm text-success-600">Created {genResult.created}, skipped {genResult.skipped} already invoiced{genResult.errors?.length ? `, ${genResult.errors.length} failed` : ''} (of {genResult.eligible} eligible students).</p>}
       </Modal>
     </Card>
   );
@@ -222,8 +220,7 @@ function Payments({ can }) {
       {recording && <RecordPaymentModal onClose={() => setRecording(false)} onSaved={() => { setRecording(false); list.reload(); }} />}
       {reversing && <ReasonModal title={`Reverse payment ${reversing.receiptNo}`} confirm="Reverse payment" danger onClose={() => setReversing(null)}
         onSubmit={async (reason) => { await act(() => financeService.reverse(reversing._id, reason), 'Payment reversed — invoices restored'); setReversing(null); }} />}
-      <p className="border-t border-line p-3 text-xs text-muted">A payment must be verified by a different officer than the one who recorded it. Reversals keep the original record and are fully audited.</p>
-    </Card>
+          </Card>
   );
 }
 

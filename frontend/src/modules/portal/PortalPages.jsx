@@ -1,17 +1,24 @@
 import { useState } from 'react';
+import IdCardSummary from '../../components/IdCardSummary';
+import { affairsService } from '../../services/phase6Service';
 import { useForm } from 'react-hook-form';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, PageHeader, Spinner, StatusBadge } from '../../components/ui';
-import AuthImage from '../../components/AuthImage';
+import AuthImage, { openBlob } from '../../components/AuthImage';
 import { useApiQuery } from '../../hooks/useApi';
 import { useLookup } from '../../hooks/useLookups';
 import { useToast } from '../../context/ToastContext';
 import { portalService } from '../../services/universityService';
-import { toApiError } from '../../services/api';
+import api, { toApiError } from '../../services/api';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const fmt = (d) => (d ? new Date(d).toLocaleDateString() : '—');
-const Row = ({ label, children }) => <div className="flex flex-col gap-0.5 border-b border-line py-2 sm:flex-row sm:gap-4"><dt className="w-44 shrink-0 text-muted">{label}</dt><dd className="font-medium">{children || '—'}</dd></div>;
+// a failed blob request carries its JSON error as a Blob; read it so the student sees e.g. "no active ID card yet"
+async function blobMessage(e) {
+  try { const t = e?.response?.data instanceof Blob ? await e.response.data.text() : null; const m = t && JSON.parse(t)?.error?.message; if (m) return m; } catch { /* fall through */ }
+  return toApiError(e).message;
+}
+const Row =({ label, children }) => <div className="flex flex-col gap-0.5 border-b border-line py-2 sm:flex-row sm:gap-4"><dt className="w-44 shrink-0 text-muted">{label}</dt><dd className="font-medium">{children || '—'}</dd></div>;
 
 function ContactForm({ me, onSaved }) {
   const toast = useToast();
@@ -29,13 +36,15 @@ function ContactForm({ me, onSaved }) {
         <Field label="Street address" {...register('street')} />
         <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting} disabled={!isDirty}>Save changes</Button></div>
       </form>
-      <p className="mt-3 text-xs text-muted">Other details (name, program, status) can only be changed by the Registrar's office.</p>
-    </Card>
+          </Card>
   );
 }
 
 export function PortalProfilePage() {
+  const toast = useToast();
   const me = useApiQuery(() => portalService.me(), []);
+  const cards = useApiQuery(() => affairsService.myIdCards(), []);
+  const downloadCard = async () => { try { openBlob((await api.get('/portal/id-card.pdf', { responseType: 'blob' })).data, 'student-id-card.pdf'); } catch (e) { toast.error(await blobMessage(e)); } };
   if (me.loading && !me.data) return <Spinner />;
   if (me.error) return <ErrorState error={me.error} onRetry={me.reload} />;
   const s = me.data.data;
@@ -44,6 +53,7 @@ export function PortalProfilePage() {
       <PageHeader title="My Profile" />
       <Card><div className="flex flex-wrap items-center gap-4"><AuthImage fileId={s.photo} alt={s.fullName} size={96} />
         <div><p className="text-xl font-bold">{s.fullName}</p><p className="text-muted">{s.studentId}</p><StatusBadge status={s.status} /></div></div></Card>
+      <IdCardSummary cards={cards.data?.data} loading={cards.loading} onPdf={downloadCard} />
       <Card title="Personal & program information"><dl>
         <Row label="Mother's name">{s.motherName}</Row><Row label="Sex">{s.sex}</Row><Row label="Date of birth">{fmt(s.dateOfBirth)}</Row><Row label="Nationality">{s.nationality}</Row>
         <Row label="Faculty">{s.faculty?.name}</Row><Row label="Department">{s.department?.name}</Row><Row label="Program">{s.program?.name}</Row><Row label="Degree">{s.degree?.name}</Row>

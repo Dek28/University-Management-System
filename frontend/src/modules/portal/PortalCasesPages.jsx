@@ -25,8 +25,7 @@ function SuspensionForm({ onClose, onSaved }) {
         <Field label="Start date" type="date" min={today()} value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /><Field label="Expected return" type="date" min={f.startDate} value={f.expectedReturnDate} onChange={(e) => setF({ ...f, expectedReturnDate: e.target.value })} hint="At most 24 months" />
         <Field label="Notes" className="sm:col-span-2" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
       </div>
-      <p className="mt-3 text-xs text-muted">Your Dean reviews first, then the Registrar. Your status changes only after approval. You can attach supporting documents after submitting.</p>
-    </Modal>
+          </Modal>
   );
 }
 

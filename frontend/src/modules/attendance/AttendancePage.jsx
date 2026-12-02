@@ -94,7 +94,7 @@ function Summary({ offerings }) {
       {offering ? <>
         <DataTable columns={columns} rows={sum.data?.data} loading={sum.loading} error={sum.error} onRetry={sum.reload} rowKey={(r) => `${r.student?._id}`} empty={<EmptyState title="No attendance recorded yet" />} />
         {sessions.data?.data?.length > 0 && <p className="border-t border-line p-4 text-sm text-muted">Recorded sessions: {sessions.data.data.map((s) => new Date(s.date).toLocaleDateString()).join(' · ')}</p>}
-      </> : <p className="p-6 text-center text-muted">Select a course to see attendance percentages. Percentage = (Present + Late) ÷ (Present + Late + Absent); Excused sessions are not counted.</p>}
+      </> : <p className="p-6 text-center text-muted">Select a course.</p>}
     </Card>
   );
 }

@@ -79,7 +79,6 @@ export const PageHeader = ({ title, subtitle, actions }) => (
   <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div>
       <h1 className="text-xl font-bold sm:text-2xl">{title}</h1>
-      {subtitle && <p className="text-muted">{subtitle}</p>}
     </div>
     <div className="flex flex-wrap gap-2">{actions}</div>
   </div>
